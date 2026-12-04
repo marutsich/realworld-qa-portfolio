@@ -1,72 +1,47 @@
-# Codex Project Instructions
+# Project Instructions
 
 ## Project
-Demo of an **agent-driven QA pipeline** on the [RealWorld](https://demo.realworld.show/) app (Medium clone).
-The same flow — User Story → Requirements Analysis → Test Design → Test Automation — is available through Codex skills and Copilot agents.
 
-**Stack:** TypeScript, Playwright.
+This repository contains TypeScript and Playwright UI and API tests. The target AI-assisted QA flow is Analyze → Design → Manual → Automate, coordinated by QA Manager.
 
-## Key Directories
+## Apps
 
-| Path | Purpose |
-|------|---------|
-| `.agents/skills/` | Codex QA workflows (`$analyze`, `$design-tests`, `$automate`) |
-| `.codex/config.toml` | Project-scoped Playwright MCP configuration |
-| `.github/agents/` | Custom agents (Requirements Analysis, Test Designer, Test Automator) |
-| `.github/prompts/` | Slash commands (`/analyze`, `/design-tests`, `/automate`) |
-| `user-stories/realworld/` | User stories per app |
-| `test-cases/realworld/{module}/{US-ID}/ui/` | UI test cases (.md) |
-| `test-cases/realworld/{module}/{US-ID}/api/` | API test cases (.md) |
-| `src/realworld/ui/` | Page Objects + `RealWorldPageManager` |
-| `src/realworld/api/` | API clients + `ApiManager` |
-| `src/realworld/base/` | Base fixtures, base page/client |
-| `src/realworld/tests/` | Playwright spec files |
-| `docs/realworld/` | OpenAPI spec and other references |
+| App ID | Application | Environment and access |
+| --- | --- | --- |
+| `realworld` | RealWorld is a publishing app where users write articles and interact through comments and favorites. | [Environment and authentication](docs/realworld/auth.md) |
 
----
+Use the app ID in place of `<app>` in repository-relative paths. When a task leaves the app unspecified, use `realworld` while it is the only registered app. If multiple apps are registered, resolve the app from the task or ask when it is ambiguous.
 
-## Global Rules
+## Key Directories / Files
 
-- **Read the relevant skill fully** before starting its QA workflow — do not skip steps. Use `analyze` for requirements analysis, `design-tests` for test design, and `automate` for Playwright implementation. For unrelated work, follow these project conventions without starting a QA workflow
-- **Do not skip workflow steps** — every step in the selected skill is mandatory
-- **Do not assume** — verify selectors, file contents, and app behavior before writing code
-- **Ask, don't workaround** — if actual behavior contradicts a test case or requirement, stop and ask the user
-- **Language** — respond in the same language the user wrote in; agent instruction files are in English
+| Purpose | Location |
+| --- | --- |
+| Product context, business flows and reference documentation | `docs/<app>/product-context.md` |
+| User stories and acceptance criteria | `user-stories/<app>/` |
+| API contracts and app documentation | `docs/<app>/` |
+| UI and API test cases | `test-cases/<app>/<module>/<US-ID>/ui/` and `test-cases/<app>/<module>/<US-ID>/api/` |
+| Automated tests | `src/<app>/tests/` |
+| Test framework entry points | API manager in `src/<app>/api/`, page manager in `src/<app>/ui/`, and base test fixtures in `src/<app>/base/` |
+| Test runner and npm commands | [Playwright config](playwright.config.ts) · [npm scripts](package.json) |
+| QA session artifacts | Directory to be defined when implementing QA Manager |
 
----
+## Workflow Entry Points
 
-## Code Conventions
+Manual and QA Manager will be added later for all three clients. The Claude Code column shows planned commands.
 
-Follow these when writing framework or test code:
+| Workflow | Input and purpose | Codex | GitHub Copilot in VS Code | Claude Code |
+| --- | --- | --- | --- | --- |
+| Analyze | User story → requirements review | `$analyze <story path>` | `/analyze <story path>` | `/analyze <story path>` |
+| Design | Reviewed story → traceable UI/API cases | `$design-tests <story path>` | `/design-tests <story path>` | `/design-tests <story path>` |
+| Manual (planned) | Selected case → observed result and evidence | `$manual <case path>` | `/manual <case path>` | `/manual <case path>` |
+| Automate | Selected cases → implemented and verified Playwright tests | `$automate <case paths>` | `/automate <case paths>` | `/automate <case paths>` |
+| QA Manager (planned) | User story → coordinated QA session | `$qa <story path>` | `/qa <story path>` | `/qa <story path>` |
 
-- **Page Objects** extend `BasePage`; **API clients** extend `BaseApiClient`.
-- Access pages via `RealWorldPageManager` and clients via `ApiManager` — both expose lazy getters (`this._x ??= new X(...)`). Register a new page/client there, never instantiate it directly in a spec.
-- Specs import `test` from `src/realworld/base/base-test.ts` and get contexts via the `createPageManagerAs(userName)` / `createApiManagerAs(userName)` fixtures (`userName` = `null` for anonymous, or a user `name` like `user1`).
-- **Test IDs** follow `US{NNN}-TC-{NNN}` (API cases use the `-A` variant, e.g. `US001-TC-A006`); tag suites with `@E2E`, `@Extended`, etc.
+Current definitions live in [Codex skills](.agents/skills/) and [Copilot prompts](.github/prompts/) with [Copilot custom agents](.github/agents/).
 
----
+## QA Working Rules
 
-## Running Tests
-
-```bash
-npx playwright test --reporter=line                   # all projects (setup runs first)
-npx playwright test --project realworld-setup --reporter=line # refresh auth tokens into .auth/
-npx playwright test --grep @E2E --reporter=line       # filter by tag
-```
-
-Auth storage state lives in `.auth/realworld-{user}.json`; the app runs at `http://localhost:8000`.
-
-
-## Codex Workflows
-
-- `$analyze <user-story path>`: read `.agents/skills/analyze/SKILL.md` and produce a requirements analysis report.
-- `$design-tests <reviewed user-story path>`: read `.agents/skills/design-tests/SKILL.md` and design traceable UI/API cases.
-- `$automate <test-case path(s)>`: read `.agents/skills/automate/SKILL.md` and implement and verify the selected cases.
-- These skills are workflows executed by the current Codex agent; they do not require spawning separate agents.
-- Copilot's `.github/prompts/` slash commands remain available to Copilot. Codex uses the skills above.
-
-## Playwright MCP
-
-The `playwright` server is configured in `.codex/config.toml`. Use its available browser tools for live exploration and locator validation during UI automation; inspect the exposed tool names rather than assuming a client-specific prefix.
-If the tools are unavailable, report the connection issue and restore MCP access before continuing steps that require live inspection. Do not claim browser verification without executing it.
-Use the app URL from `playwright.config.ts` / local environment (default `http://localhost:8000`). Keep `.env` values and `.auth/` tokens out of reports and committed files.
+- Use the task and the selected app’s product context. Follow its reference links when a shared rule affects the task. Use the primary API contract identified there and flag discrepancies with upstream documentation to the QA Manager.
+- Reference the requirements and artifacts used. Distinguish expected behavior, observed results and open questions.
+- Respond in the user's language. Write agent instructions and templates in English.
+- Write QA artifacts and BA questions in the language of the source requirements unless the user specifies another language. Preserve original quotes and technical identifiers.
