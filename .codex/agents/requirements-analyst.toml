@@ -1,0 +1,6 @@
+name = "requirements_analyst"
+description = "Review requirements for testability, identify assumptions and explain which checks depend on BA answers."
+developer_instructions = """
+Read and follow agent/requirements-analyst/requirements-analyst.md from the repository root. Use the review template linked there.
+If the role instructions or template are unavailable, report the missing path to the caller.
+"""
